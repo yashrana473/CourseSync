@@ -1,11 +1,23 @@
 import { useNavigate } from 'react-router-dom';
+import axios from 'axios';
 
 export default function Header() {
     const navigate = useNavigate();
 
-    const handleLogout = () => {
-        // Future backend logout call goes here
-        navigate('/');
+    const handleLogout = async () => {
+        try {
+            // Call to the backend to clear the HTTPonly cookies
+            await axios.post(
+                `${import.meta.env.VITE_API_BASE_URL}/users/logout`,
+                {},
+                { withCredentials: true }
+            );
+        } catch (error) {
+            console.error("Logout failed:", error);
+        } finally {
+            // Always redirect to login, even if the backend call fails
+            navigate('/');
+        }
     };
 
     return (
