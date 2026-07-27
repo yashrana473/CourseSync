@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import axios from 'axios';
 
 export default function Login() {
@@ -72,6 +72,12 @@ export default function Login() {
                         {isLoading ? 'Authenticating...' : 'Log In'}
                     </button>
                 </form>
+                <p className="mt-6 text-center text-sm text-gray-600">
+                    Don't have an account?{' '}
+                    <Link to="/signup" className="text-red-600 font-bold hover:underline">
+                        Sign Up
+                    </Link>
+                </p>
 
             </div>
         </div>

@@ -14,7 +14,7 @@ app.use(express.json({ limit: "20kb" }));
 app.use(express.urlencoded({ extended: true, limit: "20kb" }));
 app.use(cookieParser());
 app.get("/", (req, res) => {
-    res.send("<h1>Server is Live!</h1><p>Right-click, hit Inspect, and run your script in the Console now.</p>");
+    res.send("<h1>Server is Live!</h1>.</p>");
 });
 
 import userRouter from "./routes/user.routes.js";

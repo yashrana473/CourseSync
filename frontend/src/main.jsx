@@ -8,11 +8,13 @@ import Layout from './Layout.jsx'
 import Login from './pages/Login.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import NotFound from './pages/NotFound.jsx'
+import Signup from './pages/Signup.jsx'
 
 const router = createBrowserRouter(
   createRoutesFromElements(
     <>
       <Route path="/" element={<Login />} />
+      <Route path="/signup" element={<Signup />} />
       
       <Route path="/dashboard" element={<Layout />}>
         <Route path="" element={<Dashboard />} />
