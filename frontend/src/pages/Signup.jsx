@@ -17,7 +17,7 @@ export default function Signup() {
         setError('');
 
         try {
-            const response = await axios.post('http://localhost:8000/api/v1/users/register', 
+            const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/users/register`, 
                 { username, email, password }
             );
 

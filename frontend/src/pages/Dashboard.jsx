@@ -11,7 +11,7 @@ export default function Dashboard() {
     useEffect(() => {
         const fetchPlaylists = async () => {
             try {
-                const response = await axios.get('http://localhost:8000/api/v1/playlists', {
+                const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/playlists`, {
                     withCredentials: true 
                 });
                 

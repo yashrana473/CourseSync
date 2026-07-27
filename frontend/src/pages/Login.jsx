@@ -17,7 +17,7 @@ export default function Login() {
         setError('');
 
         try {
-            const response = await axios.post('http://localhost:8000/api/v1/users/login', 
+            const response = await axios.post(`${import.meta.env.VITE_API_BASE_URL}/users/login`,
                 { email, password },
                 { withCredentials: true } 
             );

@@ -13,7 +13,7 @@ export default function PlaylistDetail() {
     useEffect(() => {
         const fetchPlaylistDetails = async () => {
             try {
-                const response = await axios.get(`http://localhost:8000/api/v1/playlists/${id}`, {
+                const response = await axios.get(`${import.meta.env.VITE_API_BASE_URL}/playlists/${id}`, {
                     withCredentials: true
                 });
                 setPlaylist(response.data.data);
@@ -63,8 +63,7 @@ export default function PlaylistDetail() {
 
         // Backend update
         try {
-            await axios.put(
-                `http://localhost:8000/api/v1/playlists/${id}/videos/${videoId}/watch`,
+            await axios.put(`${import.meta.env.VITE_API_BASE_URL}/playlists/${id}/videos/${videoId}/watch`,
                 {},
                 { withCredentials: true }
             );
@@ -89,7 +88,7 @@ export default function PlaylistDetail() {
         if (!confirmDelete) return;
 
         try {
-            await axios.delete(`http://localhost:8000/api/v1/playlists/${id}`, {
+            await axios.delete(`${import.meta.env.VITE_API_BASE_URL}/playlists/${id}`, {
                 withCredentials: true
             });
             navigate('/dashboard'); // back to the dashboard on success
