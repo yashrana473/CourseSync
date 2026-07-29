@@ -5,26 +5,41 @@ import { User } from "../models/user.models.js";
 
 const verifyJWT = asyncHandler(async (req, res, next) => {
     try {
-        const token = req.cookies?.accessToken;
+        const accessToken = req.cookies?.accessToken;
 
-        // Reject unauthenticated requests
-        if (!token) {
-            throw new ApiError(401, "Unauthorized request: No token found in cookies");
+        if (accessToken) {
+            try {
+                const decodedToken = jwt.verify(accessToken, process.env.ACCESS_TOKEN_SECRET);
+                req.user = await User.findById(decodedToken._id).select("-password -refreshToken");
+                return next(); // Token is good, proceed
+            } catch (error) {
+                // Access token expired! Don't crash, just move to step 2
+            }
         }
 
-        const decodedToken = jwt.verify(token, process.env.ACCESS_TOKEN_SECRET);
-
-        // Exclude sensitive fields
-        const user = await User.findById(decodedToken._id).select("-password -refreshToken");
-
-        if (!user) {
-            throw new ApiError(401, "Invalid Access Token");
+        // 2.If Access token failed, checking the Refresh Token
+        const refreshToken = req.cookies?.refreshToken;
+        
+        if (!refreshToken) {
+            throw new ApiError(401, "Session expired. Please log in again.");
         }
 
+        const decodedRefresh = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+        const user = await User.findById(decodedRefresh._id);
+
+        if (!user || user.refreshToken !== refreshToken) {
+            throw new ApiError(401, "Invalid session");
+        }
+
+        const newAccessToken = user.generateAccessToken();
+        
+        res.cookie("accessToken", newAccessToken, { httpOnly: true, secure: true });
+        
         req.user = user;
-        next();
+        next(); 
+        
     } catch (error) {
-        throw new ApiError(401, error?.message || "Invalid access token");
+        throw new ApiError(401, error?.message || "Invalid authentication");
     }
 });
 
