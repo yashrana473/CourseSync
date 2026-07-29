@@ -11,6 +11,22 @@ export default function Login() {
     // The "Steering Wheel" hook
     const navigate = useNavigate();
 
+    useEffect(() => {
+    // Check if the user is already logged in
+    const checkAuth = async () => {
+        try {
+            // Ping the playlists route just to see if the server accepts cookie
+            await axios.get(`${import.meta.env.VITE_API_BASE_URL}/playlists`, {
+                withCredentials: true
+            });
+            navigate('/dashboard');
+        } catch (error) {
+            // Do nothing, stay on the login screen only
+        }
+    };
+    checkAuth();
+    }, [navigate]);
+
     const handleLogin = async (e) => {
         e.preventDefault(); 
         setIsLoading(true);

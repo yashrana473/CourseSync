@@ -19,7 +19,7 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
 
         // 2.If Access token failed, checking the Refresh Token
         const refreshToken = req.cookies?.refreshToken;
-        
+
         if (!refreshToken) {
             throw new ApiError(401, "Session expired. Please log in again.");
         }
@@ -32,12 +32,17 @@ const verifyJWT = asyncHandler(async (req, res, next) => {
         }
 
         const newAccessToken = user.generateAccessToken();
-        
-        res.cookie("accessToken", newAccessToken, { httpOnly: true, secure: true });
-        
+
+        res.cookie("accessToken", newAccessToken, {
+            httpOnly: true,
+            secure: true,
+            sameSite: "none",
+            maxAge: 7 * 24 * 60 * 60 * 1000
+        });
+
         req.user = user;
-        next(); 
-        
+        next();
+
     } catch (error) {
         throw new ApiError(401, error?.message || "Invalid authentication");
     }
