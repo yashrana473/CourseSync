@@ -109,6 +109,26 @@ export default function PlaylistDetail() {
     const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
     const formattedTotalDuration = totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`;
 
+    const handleToggleImportant = async (playlistId, videoId, currentStatus) => {
+        try {
+            // Instantly update the UI 
+            setPlaylist(prev => {
+                const updatedVideos = prev.trackedVideos.map(video => 
+                    video._id === videoId ? { ...video, isImportant: !currentStatus } : video
+                );
+                return { ...prev, trackedVideos: updatedVideos };
+            });
+
+            await axios.patch(
+                `${import.meta.env.VITE_API_BASE_URL}/playlists/${playlistId}/videos/${videoId}/important`,
+                {},
+                { withCredentials: true }
+            );
+        } catch (error) {
+            console.error("Failed to toggle importance");
+        }
+    };
+
     return (
         <div className="max-w-7xl mx-auto pb-12">
             <Link to="/dashboard" className="text-red-600 hover:text-red-800 font-bold mb-6 inline-block transition-colors">
@@ -198,16 +218,39 @@ export default function PlaylistDetail() {
                                         </p>
                                     </div>
 
-                                    <button
-                                        onClick={(e) => handleToggleWatch(e, video._id, video.isWatched)}
-                                        className={`shrink-0 px-4 py-2 rounded font-bold text-sm transition-colors ${
-                                            video.isWatched
-                                                ? 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-200'
-                                                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200'
-                                        }`}
-                                    >
-                                        {video.isWatched ? '✓ Watched' : 'Mark Watched'}
-                                    </button>
+                                    {/*Action Buttons Container*/}
+                                    <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                                        
+                                        {/* The Star Button */}
+                                        <button 
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.preventDefault();
+                                                e.stopPropagation();
+                                                handleToggleImportant(playlist._id, video._id, video.isImportant)
+                                            }}
+                                            className="p-1 sm:p-2 transition-transform hover:scale-110 focus:outline-none"
+                                            title={video.isImportant ? "Remove bookmark" : "Mark as important"}
+                                        >
+                                            {video.isImportant ? (
+                                                <span className="text-yellow-500 text-2xl drop-shadow-sm">★</span>
+                                            ) : (
+                                                <span className="text-gray-300 text-2xl hover:text-yellow-400">☆</span>
+                                            )}
+                                        </button>
+
+                                        {/* The Watched Button */}
+                                        <button
+                                            onClick={(e) => handleToggleWatch(e, video._id, video.isWatched)}
+                                            className={`px-3 py-2 sm:px-4 rounded font-bold text-sm transition-colors ${
+                                                video.isWatched
+                                                    ? 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-200'
+                                                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200'
+                                            }`}
+                                        >
+                                            {video.isWatched ? '✓ Watched' : 'Mark Watched'}
+                                        </button>
+                                    </div>
                                 </li>
                             );
                         })}

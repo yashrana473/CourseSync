@@ -19,6 +19,15 @@ const importPlaylist = asyncHandler(async (req, res) => {
         throw new ApiError(400, "Invalid YouTube playlist URL");
     }
 
+    //YouTube Mix & Private playlist check
+    if (youtubePlaylistId.startsWith("RD")) {
+        throw new ApiError(400, "YouTube Mixes (auto-generated music playlists) cannot be imported.");
+    }
+    
+    if (youtubePlaylistId === "WL" || youtubePlaylistId === "LL") {
+        throw new ApiError(400, "Watch Later and Liked Videos are private playlists and cannot be imported.");
+    }
+
     // Prevent duplicate tracking for the same user
     const existingTracker = await Playlist.findOne({
         playlistOwnerId: req.user._id,
@@ -175,4 +184,29 @@ const deletePlaylist = asyncHandler(async (req, res) => {
     );
 });
 
-export { importPlaylist,checkPlaylistStatus,getUserPlaylists,getPlaylistById,toggleVideoWatchedStatus,deletePlaylist};
+const toggleVideoImportant = asyncHandler(async (req, res) => {
+    const { playlistId, videoId } = req.params;
+
+    const playlist = await Playlist.findOne({
+        _id: playlistId,
+        playlistOwnerId: req.user._id
+    });
+
+    if (!playlist) {
+        throw new ApiError(404, "Playlist not found");
+    }
+
+    const video = playlist.trackedVideos.id(videoId);
+    if (!video) {
+        throw new ApiError(404, "Video not found in this playlist");
+    }
+
+    video.isImportant = !video.isImportant;
+    await playlist.save();
+
+    return res.status(200).json(
+        new ApiResponse(200, { videoId: video._id, isImportant: video.isImportant }, "Video importance updated")
+    );
+});
+
+export { importPlaylist,checkPlaylistStatus,getUserPlaylists,getPlaylistById,toggleVideoWatchedStatus,deletePlaylist,toggleVideoImportant};
