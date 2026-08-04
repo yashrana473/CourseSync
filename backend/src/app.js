@@ -24,8 +24,6 @@ import playlistRouter from "./routes/playlist.routes.js";
 app.use("/api/v1/users", userRouter);
 app.use("/api/v1/playlists", playlistRouter);
 
-app.use("/api/v1/playlists", playlistRouter); // Example of your routes
-
 app.use((err, req, res, next) => {
     // If the error is an instance of our custom ApiError class
     if (err instanceof ApiError) {
