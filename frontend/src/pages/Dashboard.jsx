@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect,useMemo } from 'react';
 import axios from 'axios';
 import { Link, useNavigate } from 'react-router-dom';
+import useDebounce from '../hooks/useDebounce';
 
 export default function Dashboard() {
     const [playlists, setPlaylists] = useState([]);
@@ -11,8 +12,18 @@ export default function Dashboard() {
     const [importUrl, setImportUrl] = useState('');
     const [isImporting, setIsImporting] = useState(false);
     const [importError, setImportError] = useState('');
-
+    const [searchTerm, setSearchTerm] = useState('');
+    
     const navigate = useNavigate();
+
+    const debouncedSearchTerm = useDebounce(searchTerm, 500);
+
+    const filteredPlaylists = useMemo(() => {
+        if (!debouncedSearchTerm) return playlists;
+        return playlists.filter(playlist => 
+            playlist.playlistName.toLowerCase().includes(debouncedSearchTerm.toLowerCase())
+        );
+    }, [playlists, debouncedSearchTerm]);
 
     const fetchPlaylists = async () => {
         try {
@@ -77,7 +88,7 @@ export default function Dashboard() {
                     <h1 className="text-3xl font-bold text-zinc-900 mb-2">Your Dashboard</h1>
                     <p className="text-gray-600 text-lg">Manage and track your YouTube learning progress.</p>
                 </div>
-                
+
                 {/* The New Import Form */}
                 <form onSubmit={handleImport} className="flex flex-col sm:flex-row gap-2 w-full md:w-auto">
                     <input 
@@ -104,14 +115,32 @@ export default function Dashboard() {
                 </div>
             )}
             
+            {/* Search Input */}
+            {playlists.length > 0 && (
+                <div className="mb-6">
+                    <input 
+                        type="text" 
+                        placeholder="🔍 Search your courses..." 
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="w-full md:w-1/3 p-3 border border-gray-200 rounded-lg shadow-sm focus:outline-none focus:border-red-500 focus:ring-1 focus:ring-red-500 transition-all"
+                    />
+                </div>
+            )}
+            
             {playlists.length === 0 ? (
                 <div className="p-12 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center bg-white shadow-sm">
                     <p className="text-gray-500 font-medium text-lg mb-2">No playlists tracked yet.</p>
                     <p className="text-gray-400 text-sm">Paste a URL above or use the Chrome Extension to get started.</p>
                 </div>
+            ) : filteredPlaylists.length === 0 ? (
+                <div className="p-8 text-center text-gray-500">
+                    No courses match your search.
+                </div>
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                    {playlists.map((playlist) => (
+                    {/* Map over filteredPlaylists instead of playlists! */}
+                    {filteredPlaylists.map((playlist) => (
                         <div key={playlist._id} className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col">
                             <h3 className="font-bold text-xl text-zinc-900 mb-2 truncate" title={playlist.playlistName}>
                                 {playlist.playlistName}
