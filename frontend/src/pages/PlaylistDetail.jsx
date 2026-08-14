@@ -1,6 +1,7 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
+import { useVirtualizer } from '@tanstack/react-virtual';
 
 export default function PlaylistDetail() {
     const { id } = useParams();
@@ -11,6 +12,9 @@ export default function PlaylistDetail() {
     const [error, setError] = useState('');
    
     const [activeVideo, setActiveVideo] = useState(null);
+
+    // Ref for the scrolling container
+    const parentRef = useRef(null);
 
     useEffect(() => {
         const fetchPlaylistDetails = async () => {
@@ -41,6 +45,14 @@ export default function PlaylistDetail() {
 
         fetchPlaylistDetails();
     }, [id, navigate]);
+
+    // Initialize the Virtualizer
+    const rowVirtualizer = useVirtualizer({
+        count: playlist?.trackedVideos?.length || 0,
+        getScrollElement: () => parentRef.current,
+        estimateSize: () => 130, // Approximate height of a row in pixels
+        overscan: 5, // Renders 5 extra items off-screen for smoother scrolling
+    });
 
     if (isLoading) return <div className="text-center mt-20 text-gray-500 font-bold animate-pulse">Loading course environment...</div>;
     if (error) return <div className="text-center mt-20 text-red-500 font-bold">{error}</div>;
@@ -171,96 +183,120 @@ export default function PlaylistDetail() {
 
             {/* Video Curriculum List */}
             <h2 className="text-xl font-bold text-zinc-900 mb-4">Course Curriculum</h2>
-            <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                {playlist.trackedVideos && playlist.trackedVideos.length > 0 ? (
-                    <ul className="divide-y divide-gray-100">
-                        {playlist.trackedVideos.map((video, index) => {
-                            const isActive = activeVideo && activeVideo._id === video._id;
-                            
-                            return (
-                                <li 
-                                    key={video._id} 
-                                    onClick={() => setActiveVideo(video)}
-                                    className={`p-4 transition-colors flex items-center gap-4 sm:gap-6 cursor-pointer ${
-                                        isActive ? 'bg-red-50 border-l-4 border-l-red-600' : 'hover:bg-gray-50 border-l-4 border-l-transparent'
-                                    }`}
-                                >
-                                    <span className={`font-bold w-6 text-right hidden sm:block ${isActive ? 'text-red-600' : 'text-gray-400'}`}>
-                                        {index + 1}
-                                    </span>
+            
+            {/* The Virtualized UI Structure */}
+            {playlist.trackedVideos && playlist.trackedVideos.length > 0 ? (
+                <div 
+                    ref={parentRef} 
+                    className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-y-auto custom-scrollbar"
+                    style={{ height: '600px' }} 
+                >
+                    <div
+                        style={{
+                            height: `${rowVirtualizer.getTotalSize()}px`,
+                            width: '100%',
+                            position: 'relative',
+                        }}
+                    >
+                        <ul className="divide-y divide-gray-100 m-0 p-0">
+                            {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+                                const video = playlist.trackedVideos[virtualItem.index];
+                                const isActive = activeVideo && activeVideo._id === video._id;
+                                
+                                return (
+                                    <li 
+                                        key={virtualItem.key} 
+                                        data-index={virtualItem.index}
+                                        ref={rowVirtualizer.measureElement}
+                                        onClick={() => setActiveVideo(video)}
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            transform: `translateY(${virtualItem.start}px)`,
+                                        }}
+                                        className={`p-4 transition-colors flex items-center gap-4 sm:gap-6 cursor-pointer border-b border-gray-100 ${
+                                            isActive ? 'bg-red-50 border-l-4 border-l-red-600' : 'hover:bg-gray-50 border-l-4 border-l-transparent'
+                                        }`}
+                                    >
+                                        <span className={`font-bold w-6 text-right hidden sm:block ${isActive ? 'text-red-600' : 'text-gray-400'}`}>
+                                            {virtualItem.index + 1}
+                                        </span>
 
-                                    <div className="w-32 sm:w-40 shrink-0 relative rounded-md overflow-hidden bg-gray-200 aspect-video">
-                                        {video.youtubeVideoId ? (
-                                            <img
-                                                src={`https://img.youtube.com/vi/${video.youtubeVideoId}/hqdefault.jpg`}
-                                                alt={video.videoTitle}
-                                                className={`object-cover w-full h-full transition-opacity ${isActive ? 'opacity-100' : 'opacity-80'}`}
-                                            />
-                                        ) : (
-                                            <div className="flex items-center justify-center h-full text-gray-400 text-xs">No Image</div>
-                                        )}
-                                        {/* Play icon overlay for the active video */}
-                                        {isActive && (
-                                            <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
-                                                <div className="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center">
-                                                    <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-10 border-l-white border-b-[6px] border-b-transparent ml-1"></div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    <div className="flex-1 min-w-0">
-                                        <h3 className={`text-base font-bold truncate mb-1 ${isActive ? 'text-red-700' : 'text-zinc-900'}`} title={video.videoTitle}>
-                                            {video.videoTitle}
-                                        </h3>
-                                        <p className="text-sm text-gray-500">
-                                            Duration: {formatDuration(video.durationInSeconds)}
-                                        </p>
-                                    </div>
-
-                                    {/*Action Buttons Container*/}
-                                    <div className="flex items-center gap-2 sm:gap-4 shrink-0">
-                                        
-                                        {/* The Star Button */}
-                                        <button 
-                                            type="button"
-                                            onClick={(e) => {
-                                                e.preventDefault();
-                                                e.stopPropagation();
-                                                handleToggleImportant(playlist._id, video._id, video.isImportant)
-                                            }}
-                                            className="p-1 sm:p-2 transition-transform hover:scale-110 focus:outline-none"
-                                            title={video.isImportant ? "Remove bookmark" : "Mark as important"}
-                                        >
-                                            {video.isImportant ? (
-                                                <span className="text-yellow-500 text-2xl drop-shadow-sm">★</span>
+                                        <div className="w-32 sm:w-40 shrink-0 relative rounded-md overflow-hidden bg-gray-200 aspect-video">
+                                            {video.youtubeVideoId ? (
+                                                <img
+                                                    src={`https://img.youtube.com/vi/${video.youtubeVideoId}/hqdefault.jpg`}
+                                                    alt={video.videoTitle}
+                                                    className={`object-cover w-full h-full transition-opacity ${isActive ? 'opacity-100' : 'opacity-80'}`}
+                                                />
                                             ) : (
-                                                <span className="text-gray-300 text-2xl hover:text-yellow-400">☆</span>
+                                                <div className="flex items-center justify-center h-full text-gray-400 text-xs">No Image</div>
                                             )}
-                                        </button>
+                                            {/* Play icon overlay for the active video */}
+                                            {isActive && (
+                                                <div className="absolute inset-0 bg-black/20 flex items-center justify-center">
+                                                    <div className="w-8 h-8 bg-red-600 rounded-full flex items-center justify-center">
+                                                        <div className="w-0 h-0 border-t-[6px] border-t-transparent border-l-10 border-l-white border-b-[6px] border-b-transparent ml-1"></div>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
 
-                                        {/* The Watched Button */}
-                                        <button
-                                            onClick={(e) => handleToggleWatch(e, video._id, video.isWatched)}
-                                            className={`px-3 py-2 sm:px-4 rounded font-bold text-sm transition-colors ${
-                                                video.isWatched
-                                                    ? 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-200'
-                                                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200'
-                                            }`}
-                                        >
-                                            {video.isWatched ? '✓ Watched' : 'Mark Watched'}
-                                        </button>
-                                    </div>
-                                </li>
-                            );
-                        })}
-                    </ul>
-                ) : (
-                    <div className="p-12 text-center text-gray-500 font-medium">
-                        No videos found in this playlist.
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className={`text-base font-bold truncate mb-1 ${isActive ? 'text-red-700' : 'text-zinc-900'}`} title={video.videoTitle}>
+                                                {video.videoTitle}
+                                            </h3>
+                                            <p className="text-sm text-gray-500">
+                                                Duration: {formatDuration(video.durationInSeconds)}
+                                            </p>
+                                        </div>
+
+                                        {/*Action Buttons Container*/}
+                                        <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                                            
+                                            {/* The Star Button */}
+                                            <button 
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.preventDefault();
+                                                    e.stopPropagation();
+                                                    handleToggleImportant(playlist._id, video._id, video.isImportant)
+                                                }}
+                                                className="p-1 sm:p-2 transition-transform hover:scale-110 focus:outline-none"
+                                                title={video.isImportant ? "Remove bookmark" : "Mark as important"}
+                                            >
+                                                {video.isImportant ? (
+                                                    <span className="text-yellow-500 text-2xl drop-shadow-sm">★</span>
+                                                ) : (
+                                                    <span className="text-gray-300 text-2xl hover:text-yellow-400">☆</span>
+                                                )}
+                                            </button>
+
+                                            {/* The Watched Button */}
+                                            <button
+                                                onClick={(e) => handleToggleWatch(e, video._id, video.isWatched)}
+                                                className={`px-3 py-2 sm:px-4 rounded font-bold text-sm transition-colors ${
+                                                    video.isWatched
+                                                        ? 'bg-green-100 text-green-700 hover:bg-green-200 border border-green-200'
+                                                        : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-200'
+                                                }`}
+                                            >
+                                                {video.isWatched ? '✓ Watched' : 'Mark Watched'}
+                                            </button>
+                                        </div>
+                                    </li>
+                                );
+                            })}
+                        </ul>
                     </div>
-                )}
-            </div>
+                </div>
+            ) : (
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-12 text-center text-gray-500 font-medium">
+                    No videos found in this playlist.
+                </div>
+            )}
         </div>
     );
 }
