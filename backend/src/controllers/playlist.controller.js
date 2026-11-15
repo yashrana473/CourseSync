@@ -98,8 +98,11 @@ const checkPlaylistStatus = asyncHandler(async (req, res) => {
 const getUserPlaylists = asyncHandler(async (req, res) => {
     // Find all playlists where the owner matches the logged-in user
     const playlists = await Playlist.find({
-        playlistOwnerId: req.user._id
-    }).sort({ createdAt: -1 }); // Sort by newest first
+    playlistOwnerId: req.user._id
+    })
+    .select("_id playlistName totalPlaylistVideos createdAt")
+    .sort({ createdAt: -1 })
+    .lean();
 
     return res.status(200).json(
         new ApiResponse(
